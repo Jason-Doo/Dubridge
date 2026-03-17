@@ -1,0 +1,85 @@
+import { useEffect } from 'react'
+import type { NotificationPosition, Settings } from '../lib/settings'
+
+const POSITION_CLASSES: Record<NotificationPosition, string> = {
+  'top-left': 'top-4 left-4',
+  'top-center': 'top-4 left-1/2 -translate-x-1/2',
+  'top-right': 'top-4 right-4',
+  'bottom-left': 'bottom-4 left-4',
+  'bottom-center': 'bottom-4 left-1/2 -translate-x-1/2',
+  'bottom-right': 'bottom-4 right-4'
+}
+
+interface TaskNotificationOverlayProps {
+  count: number
+  settings: Pick<
+    Settings,
+    'notificationPosition' | 'notificationSize' | 'notificationDuration' | 'notificationTimerSeconds'
+  >
+  onClose: () => void
+  onClick: () => void
+}
+
+export default function TaskNotificationOverlay({
+  count,
+  settings,
+  onClose,
+  onClick
+}: TaskNotificationOverlayProps) {
+  const isTimer = settings.notificationDuration === 'timer'
+  const seconds = settings.notificationTimerSeconds
+
+  useEffect(() => {
+    if (!isTimer) return
+    const t = setTimeout(onClose, seconds * 1000)
+    return () => clearTimeout(t)
+  }, [isTimer, seconds, onClose])
+
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={() => {
+        onClick()
+        onClose()
+      }}
+      onKeyDown={(e) => e.key === 'Enter' && (onClick(), onClose())}
+      className={`fixed z-[9999] cursor-pointer ${POSITION_CLASSES[settings.notificationPosition]}`}
+    >
+      <div
+        className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-lg shadow-xl px-4 py-3 min-w-[240px] max-w-[320px] relative hover:bg-gray-50 dark:hover:bg-gray-700/80 transition-colors"
+        style={{
+          transform: `scale(${settings.notificationSize / 100})`,
+          transformOrigin:
+            settings.notificationPosition.includes('right')
+              ? settings.notificationPosition.includes('bottom')
+                ? 'bottom right'
+                : 'top right'
+              : settings.notificationPosition.includes('left')
+                ? settings.notificationPosition.includes('bottom')
+                  ? 'bottom left'
+                  : 'top left'
+                : settings.notificationPosition.includes('bottom')
+                  ? 'bottom center'
+                  : 'top center'
+        }}
+      >
+        <p className="font-medium text-sm text-gray-800 dark:text-gray-200">업무 알림</p>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mt-0.5">
+          새로운 업무가 {count}건 도착했습니다.
+        </p>
+        {!isTimer && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              onClose()
+            }}
+            className="absolute top-2 right-2 p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-500"
+          >
+            ×
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}

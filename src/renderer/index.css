@@ -1,0 +1,326 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --system-font-size: 100;
+  --chat-font-size: 100;
+  --system-font-family: "Noto Sans KR", sans-serif;
+  --chat-font-family: "Noto Sans KR", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: calc(16px * var(--system-font-size) / 100);
+}
+
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+body,
+input,
+textarea,
+select,
+button {
+  font-family: var(--system-font-family);
+  color: #282828;
+}
+
+.dark {
+  color-scheme: dark;
+}
+.dark body,
+.dark #root {
+  background: #0E0E0E;
+}
+.dark body,
+.dark input,
+.dark textarea,
+.dark select,
+.dark button {
+  color: #C4C7C5;
+}
+/* 라이트 모드: 회색 텍스트 가독성 개선 */
+.text-gray-400,
+.text-gray-500,
+.text-gray-600,
+.text-gray-700,
+.text-gray-800 {
+  color: #282828;
+}
+
+/* 다크모드 색상 오버라이드 (기본 + dark: variant) */
+.dark .bg-surface-bg,
+.dark .dark\:bg-surface-bg { background-color: #0E0E0E !important; }
+.dark .bg-white,
+.dark .dark\:bg-white { background-color: #1B1B1B !important; }
+.dark .border-gray-200,
+.dark .dark\:border-gray-200 { border-color: #282929 !important; }
+.dark .border-gray-100,
+.dark .dark\:border-gray-100 { border-color: #282929 !important; }
+.dark .border-gray-500,
+.dark .dark\:border-gray-500 { border-color: #282929 !important; }
+.dark .border-gray-600,
+.dark .dark\:border-gray-600 { border-color: #282929 !important; }
+.dark .text-gray-800,
+.dark .dark\:text-gray-800 { color: #C4C7C5 !important; }
+.dark .text-gray-700,
+.dark .dark\:text-gray-700 { color: #D0D3D1 !important; }
+.dark .text-gray-300,
+.dark .dark\:text-gray-300 { color: #D0D3D1 !important; }
+.dark .text-gray-200,
+.dark .dark\:text-gray-200 { color: #C4C7C5 !important; }
+.dark .text-gray-600,
+.dark .dark\:text-gray-600 { color: #DCDEDD !important; }
+.dark .text-gray-500,
+.dark .dark\:text-gray-500 { color: #E8EAE9 !important; }
+.dark .text-gray-400,
+.dark .dark\:text-gray-400 { color: #E8EAE9 !important; }
+.dark .bg-gray-800,
+.dark .dark\:bg-gray-800 { background-color: #1B1B1B !important; }
+.dark .bg-gray-700,
+.dark .dark\:bg-gray-700 { background-color: #282929 !important; }
+.dark .bg-gray-600,
+.dark .dark\:bg-gray-600 { background-color: #282929 !important; }
+.dark .dark\:bg-gray-700\/50 { background-color: rgba(40, 41, 41, 0.5) !important; }
+.dark .dark\:hover\:bg-gray-700:hover,
+.dark .hover\:bg-gray-700:hover { background-color: #282929 !important; }
+.dark .dark\:hover\:bg-gray-100:hover { background-color: rgba(40, 41, 41, 0.5) !important; }
+
+/* 다크모드 아이콘 하이라이트 - 오렌지 */
+.dark .text-primary,
+.dark .dark\:text-primary { color: #F97E32 !important; }
+.dark .hover\:text-primary:hover,
+.dark .dark\:hover\:text-primary:hover { color: #F97E32 !important; }
+
+/* 업무/일정/체크리스트 키워드 입력창 다크모드 외곽선 */
+.dark .border-surface-search,
+.dark .dark\:border-surface-search { border-color: #1B1B1B !important; }
+
+/* 카드 헤더 다크모드 색상 (어두운색) */
+.dark .bg-status-pending,
+.dark .dark\:bg-status-pending { background-color: #282929 !important; }
+.dark .bg-orange-100,
+.dark .dark\:bg-orange-100 { background-color: #2a2118 !important; }
+
+/* 업무 카드 헤더 - 상태별 색상 (라이트/다크) */
+.task-header-todo { background-color: #e5e7eb !important; }
+.task-header-reviewing { background-color: #fef9c3 !important; }
+.task-header-in-progress { background-color: #dbeafe !important; }
+.task-header-done { background-color: #dcfce7 !important; }
+.task-header-canceled { background-color: #fce7f3 !important; }
+.dark .task-header-todo,
+.dark .dark\:task-header-todo { background-color: #374151 !important; }
+.dark .task-header-reviewing,
+.dark .dark\:task-header-reviewing { background-color: #3d3520 !important; }
+.dark .task-header-in-progress,
+.dark .dark\:task-header-in-progress { background-color: #1e3a5f !important; }
+.dark .task-header-done,
+.dark .dark\:task-header-done { background-color: #14532d !important; }
+.dark .task-header-canceled,
+.dark .dark\:task-header-canceled { background-color: #4a1f35 !important; }
+
+/* 프로젝트 카드 헤더 - 상태별 색상 (라이트/다크) */
+.project-header-active { background-color: #ccfbf1 !important; }
+.project-header-todo { background-color: #e5e7eb !important; }
+.project-header-reviewing { background-color: #fef9c3 !important; }
+.project-header-in-progress { background-color: #dbeafe !important; }
+.project-header-done { background-color: #dcfce7 !important; }
+.project-header-canceled { background-color: #fce7f3 !important; }
+.dark .project-header-active,
+.dark .dark\:project-header-active { background-color: #134e4a !important; }
+.dark .project-header-todo,
+.dark .dark\:project-header-todo { background-color: #374151 !important; }
+.dark .project-header-reviewing,
+.dark .dark\:project-header-reviewing { background-color: #3d3520 !important; }
+.dark .project-header-in-progress,
+.dark .dark\:project-header-in-progress { background-color: #1e3a5f !important; }
+.dark .project-header-done,
+.dark .dark\:project-header-done { background-color: #14532d !important; }
+.dark .project-header-canceled,
+.dark .dark\:project-header-canceled { background-color: #4a1f35 !important; }
+
+/* 업무 카드 핀셋 - 상태별 색상 (라이트/다크) */
+.pin-todo { color: #9ca3af !important; }
+.pin-todo:hover,
+.pin-todo-hover { color: #6b7280 !important; }
+.pin-reviewing { color: #ca8a04 !important; }
+.pin-reviewing:hover,
+.pin-reviewing-hover { color: #a16207 !important; }
+.pin-in-progress { color: #2563eb !important; }
+.pin-in-progress:hover,
+.pin-in-progress-hover { color: #1d4ed8 !important; }
+.pin-done { color: #16a34a !important; }
+.pin-done:hover,
+.pin-done-hover { color: #15803d !important; }
+.pin-canceled { color: #db2777 !important; }
+.pin-canceled:hover,
+.pin-canceled-hover { color: #be185d !important; }
+.dark .pin-todo { color: #9ca3af !important; }
+.dark .pin-todo:hover,
+.dark .pin-todo-hover { color: #d1d5db !important; }
+.dark .pin-reviewing { color: #eab308 !important; }
+.dark .pin-reviewing:hover,
+.dark .pin-reviewing-hover { color: #facc15 !important; }
+.dark .pin-in-progress { color: #3b82f6 !important; }
+.dark .pin-in-progress:hover,
+.dark .pin-in-progress-hover { color: #60a5fa !important; }
+.dark .pin-done { color: #22c55e !important; }
+.dark .pin-done:hover,
+.dark .pin-done-hover { color: #4ade80 !important; }
+.dark .pin-canceled { color: #ec4899 !important; }
+.dark .pin-canceled:hover,
+.dark .pin-canceled-hover { color: #f472b6 !important; }
+
+/* 시스템 폰트 크기 영향 제외 (고정 크기) */
+.text-fixed-sm { font-size: 14px !important; }
+.text-fixed-xs { font-size: 12px !important; }
+.icon-fixed-20 { width: 20px !important; height: 20px !important; min-width: 20px !important; min-height: 20px !important; }
+.icon-fixed-16 { width: 16px !important; height: 16px !important; min-width: 16px !important; min-height: 16px !important; }
+.icon-fixed-40 { width: 40px !important; height: 40px !important; min-width: 40px !important; min-height: 40px !important; }
+.icon-fixed-40x32 { width: 40px !important; height: 32px !important; min-width: 40px !important; min-height: 32px !important; }
+.icon-fixed-36 { width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important; }
+.icon-fixed-28 { width: 28px !important; height: 28px !important; min-width: 28px !important; min-height: 28px !important; }
+.icon-fixed-23 { width: 23px !important; height: 23px !important; min-width: 23px !important; min-height: 23px !important; }
+.icon-fixed-22 { width: 22px !important; height: 22px !important; min-width: 22px !important; min-height: 22px !important; }
+.icon-fixed-22x18 { width: 22px !important; height: 18px !important; min-width: 22px !important; min-height: 18px !important; }
+.icon-fixed-22x19 { width: 22px !important; height: 19px !important; min-width: 22px !important; min-height: 19px !important; }
+
+/* 설정 페이지 항목 타이틀 최소 너비 25% */
+.settings-item-title {
+  min-width: 25%;
+}
+
+/* 설정 항목별 구분선 80% 너비 */
+.settings-divide-y-80 > * + * {
+  position: relative;
+}
+.settings-divide-y-80 > * + *::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 10%;
+  width: 80%;
+  height: 1px;
+  background: #f3f4f6;
+}
+.dark .settings-divide-y-80 > * + *::before {
+  background: #282929;
+}
+
+/* 채팅 말풍선 폰트 (채팅 폰트 크기만 적용, 시스템 폰트 크기 제외) */
+.chat-bubble-text {
+  font-family: var(--chat-font-family);
+  font-size: calc(14px * var(--chat-font-size) / 100);
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+/* 얇고 투명 배경, 라운드 스크롤바 (scrollbar-width/color 사용 시 webkit 버튼 숨김 불가하여 webkit만 사용) */
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-button:vertical,
+*::-webkit-scrollbar-button:horizontal {
+  display: none;
+  height: 0;
+  width: 0;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 9999px;
+  transition: background 0.2s ease;
+}
+.dark *::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+}
+*::-webkit-scrollbar-thumb:hover,
+[data-show-scrollbar="true"]::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.1) !important;
+}
+.dark *::-webkit-scrollbar-thumb:hover,
+.dark [data-show-scrollbar="true"]::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+/* Firefox 등 webkit 미지원 브라우저용 (Electron은 Chromium이므로 위 설정 적용됨) */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 0, 0, 0.1) transparent;
+  }
+  .dark * {
+    scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+  }
+}
+
+/* 테마 라디오 라이트모드 오렌지+화이트 */
+input[type="radio"].theme-radio {
+  accent-color: #F97E32;
+}
+
+/* 설정창 슬라이더 - 반응형, 최소 60% 너비 */
+.settings-slider-wrap {
+  flex: 1;
+  min-width: 60%;
+}
+
+/* 설정창 슬라이더 스타일 */
+input[type="range"].settings-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  background: #D0D0D0;
+  border: none;
+  border-radius: 9999px;
+  min-width: 60px;
+}
+input[type="range"].settings-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  background: #F97E32;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+input[type="range"].settings-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  background: #F97E32;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* 감쇠 조화 진동 슬라이드 (가운데 패널 항상 화면 중앙, 진동 범위 최대 5px)
+   트랙 200%, 5열: 1:안보임 2:반만보임 3:가운데 4:반만보임 5:안보임
+   curr center: 0% | prev center: 20% | next center: -20% */
+@keyframes schedule-slide-spring-left {
+  0% { transform: translate3d(0, 0, 0); }
+  70% { transform: translate3d(calc(-20% + 3px), 0, 0); }
+  82% { transform: translate3d(calc(-20% - 4px), 0, 0); }
+  90% { transform: translate3d(calc(-20% + 2px), 0, 0); }
+  95% { transform: translate3d(calc(-20% - 1px), 0, 0); }
+  100% { transform: translate3d(-20%, 0, 0); }
+}
+@keyframes schedule-slide-spring-right {
+  0% { transform: translate3d(0, 0, 0); }
+  70% { transform: translate3d(calc(20% + 3px), 0, 0); }
+  82% { transform: translate3d(calc(20% - 4px), 0, 0); }
+  90% { transform: translate3d(calc(20% + 2px), 0, 0); }
+  95% { transform: translate3d(calc(20% - 1px), 0, 0); }
+  100% { transform: translate3d(20%, 0, 0); }
+}

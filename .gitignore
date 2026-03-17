@@ -1,0 +1,19 @@
+node_modules
+out
+.env
+dist
+*.local
+.DS_Store
+Thumbs.db
+
+# local-only large artifacts
+build/vosk_server/
+dist-vosk/
+resources/vosk-model-small-ko-0.22/
+dist/
+out/
+node_modules/
+
+
+.local-only/
+
