@@ -101,8 +101,10 @@ interface SettingsPanelProps {
 }
 
 export default function SettingsPanel({ viewMode: _viewMode = 'split' }: SettingsPanelProps) {
-  const APP_VERSION = '3.0.1'
   const { settings, update } = useSettingsContext()
+  const [appVersion, setAppVersion] = useState<string>('3.0.1')
+  const [updateStatus, setUpdateStatus] = useState<string | null>(null)
+  const [updateProgress, setUpdateProgress] = useState<number | null>(null)
   const [systemInput, setSystemInput] = useState(String(settings.systemFontSize))
   const [chatInput, setChatInput] = useState(String(settings.chatFontSize))
   const [showOverlayPreview, setShowOverlayPreview] = useState(false)
@@ -115,6 +117,17 @@ export default function SettingsPanel({ viewMode: _viewMode = 'split' }: Setting
 
   useEffect(() => {
     window.electronAPI?.getDefaultScreenshotFolder?.().then((p) => setDefaultScreenshotFolder(p ?? ''))
+  }, [])
+
+  useEffect(() => {
+    window.electronAPI?.getAppVersion?.().then((v) => {
+      if (v) setAppVersion(v)
+    })
+    const off = window.electronAPI?.onUpdateStatus?.((d) => {
+      setUpdateStatus(d.status)
+      setUpdateProgress(typeof d.progress === 'number' ? d.progress : null)
+    })
+    return () => off?.()
   }, [])
 
   useEffect(() => {
@@ -971,16 +984,38 @@ export default function SettingsPanel({ viewMode: _viewMode = 'split' }: Setting
             <div className="flex flex-col">
               <span className="settings-item-title">현재 버전</span>
               <span className="text-xs text-[#686868] dark:text-gray-400 mt-0.5">
-                v{APP_VERSION}
+                v{appVersion}
               </span>
+              {updateStatus && (
+                <span className="text-[11px] text-[#686868] dark:text-gray-400 mt-1">
+                  {updateStatus === 'checking' && '업데이트 확인 중...'}
+                  {updateStatus === 'available' && '업데이트 다운로드 중...'}
+                  {updateStatus === 'downloading' && `다운로드 중...${updateProgress != null ? ` (${Math.round(updateProgress)}%)` : ''}`}
+                  {updateStatus === 'downloaded' && '다운로드 완료. 재시작하여 적용하세요.'}
+                  {updateStatus === 'not-available' && '최신 버전입니다.'}
+                  {updateStatus === 'error' && '업데이트 오류'}
+                </span>
+              )}
             </div>
-            <button
-              type="button"
-              onClick={() => window.electronAPI?.checkForUpdates?.()}
-              className="px-4 py-2 rounded border border-gray-200 dark:border-gray-600 text-xs text-[#282828] dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-            >
-              업데이트
-            </button>
+            <div className="flex items-center gap-2">
+              {updateStatus === 'downloaded' ? (
+                <button
+                  type="button"
+                  onClick={() => window.electronAPI?.installUpdate?.()}
+                  className="px-4 py-2 rounded bg-primary text-white text-xs hover:opacity-90 transition-opacity"
+                >
+                  재시작하여 적용
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => window.electronAPI?.checkForUpdates?.()}
+                  className="px-4 py-2 rounded border border-gray-200 dark:border-gray-600 text-xs text-[#282828] dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                >
+                  업데이트 확인
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </section>

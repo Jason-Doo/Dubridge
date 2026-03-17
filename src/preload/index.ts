@@ -111,5 +111,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
   sendVoiceVoskAudio: (data: ArrayBuffer) => ipcRenderer.send('voice:vosk-audio', data),
   sendVoiceManualEnterContentAnalysis: () => ipcRenderer.send('voice:manual-enter-content-analysis'),
   connectVosk: () => ipcRenderer.send('voice:vosk-connect'),
-  disconnectVosk: () => ipcRenderer.send('voice:vosk-disconnect')
+  disconnectVosk: () => ipcRenderer.send('voice:vosk-disconnect'),
+
+  // 업데이트 (electron-updater)
+  getAppVersion: () => ipcRenderer.invoke('update:get-version') as Promise<string>,
+  checkForUpdates: () => ipcRenderer.invoke('update:check') as Promise<{ ok: boolean; error?: string }>,
+  installUpdate: () => ipcRenderer.send('update:install'),
+  onUpdateStatus: (callback: (data: { status: string; message?: string; progress?: number }) => void) => {
+    const handler = (_e: Electron.IpcRendererEvent, data: { status: string; message?: string; progress?: number }) => callback(data)
+    ipcRenderer.on('update:status', handler)
+    return () => ipcRenderer.removeListener('update:status', handler)
+  }
 })

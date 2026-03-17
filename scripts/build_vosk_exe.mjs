@@ -12,12 +12,15 @@ import { spawnSync } from 'child_process'
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
 const MODEL_DIR = join(ROOT, 'resources', 'vosk-model-small-ko-0.22')
+const MODEL_DIR_LOCAL = join(ROOT, '.local-only', 'vosk-model-small-ko-0.22')
 const DIST_VOSK = join(ROOT, 'dist-vosk')
 const SCRIPT = join(ROOT, 'scripts', 'vosk_server.py')
 
-if (!existsSync(MODEL_DIR)) {
-  console.error('[오류] resources/vosk-model-small-ko-0.22 폴더가 없습니다.')
-  console.error('https://alphacephei.com/vosk/models 에서 vosk-model-small-ko-0.22.zip 다운로드 후 압축 해제하세요.')
+const modelPath = existsSync(MODEL_DIR) ? MODEL_DIR : (existsSync(MODEL_DIR_LOCAL) ? MODEL_DIR_LOCAL : null)
+if (!modelPath) {
+  console.error('[오류] VOSK 모델 폴더가 없습니다.')
+  console.error('- resources/vosk-model-small-ko-0.22 또는 .local-only/vosk-model-small-ko-0.22 경로에 모델을 준비하세요.')
+  console.error('- https://alphacephei.com/vosk/models 에서 vosk-model-small-ko-0.22.zip 다운로드 후 압축 해제')
   process.exit(1)
 }
 
@@ -26,8 +29,8 @@ if (!existsSync(DIST_VOSK)) {
 }
 
 const addData = process.platform === 'win32'
-  ? `${MODEL_DIR};vosk-model-small-ko-0.22`
-  : `${MODEL_DIR}:vosk-model-small-ko-0.22`
+  ? `${modelPath};vosk-model-small-ko-0.22`
+  : `${modelPath}:vosk-model-small-ko-0.22`
 
 const result = spawnSync(
   'python',

@@ -17,12 +17,20 @@
     "start": "electron-vite preview",
     "dist": "npm run build && electron-builder",
     "dist:win": "npm run vosk:build-exe && npm run build && electron-builder --win",
+    "dist:win:publish": "npm run vosk:build-exe && npm run build && electron-builder --win --publish always",
     "typecheck": "tsc --noEmit"
   },
   "build": {
     "npmRebuild": false,
     "appId": "com.dubridge.app",
     "productName": "Dubridge",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Jason-Doo",
+        "repo": "Dubridge"
+      }
+    ],
     "directories": {
       "output": "dist"
     },
@@ -31,7 +39,10 @@
       "package.json"
     ],
     "extraResources": [
-      { "from": "dist-vosk/vosk_server.exe", "to": "vosk_server.exe" }
+      {
+        "from": "dist-vosk/vosk_server.exe",
+        "to": "vosk_server.exe"
+      }
     ],
     "win": {
       "target": "nsis",
@@ -48,6 +59,7 @@
     "@types/crypto-js": "^4.2.2",
     "@xenova/transformers": "^2.17.2",
     "crypto-js": "^4.2.0",
+    "electron-updater": "^6.8.3",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "ws": "^8.18.0"

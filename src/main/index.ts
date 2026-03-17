@@ -1,5 +1,6 @@
 import './whisperEnv'
 import { app, BrowserWindow, dialog, ipcMain, globalShortcut, shell } from 'electron'
+import { autoUpdater } from 'electron-updater'
 
 // 숨겨진 capture 창에서 AudioContext가 정상 동작하도록 autoplay 정책 완화
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
@@ -14,6 +15,14 @@ import {
 import { initVoiceMonitor, setMainWindowForVoice } from './voiceMonitor'
 
 let mainWindow: BrowserWindow | null = null
+
+function sendUpdateStatus(data: { status: string; message?: string; progress?: number }) {
+  try {
+    mainWindow?.webContents?.send('update:status', data)
+  } catch {
+    // ignore
+  }
+}
 
 /** 단축키 문자열을 Electron accelerator로 변환 */
 function toAccelerator(s: string): string {
@@ -58,6 +67,32 @@ function createWindow(): void {
   ipcMain.on('window:focus', () => {
     mainWindow?.show()
     mainWindow?.focus()
+  })
+
+  // 업데이트 IPC
+  ipcMain.handle('update:get-version', () => app.getVersion())
+  ipcMain.handle('update:check', async () => {
+    const isDev =
+      process.env.NODE_ENV === 'development' ||
+      process.env.NODE_ENV_ELECTRON_VITE === 'development'
+    if (isDev) return { ok: false, error: '개발 모드에서는 업데이트 확인을 지원하지 않습니다.' }
+    try {
+      sendUpdateStatus({ status: 'checking' })
+      await autoUpdater.checkForUpdates()
+      return { ok: true }
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e)
+      sendUpdateStatus({ status: 'error', message: msg })
+      return { ok: false, error: msg }
+    }
+  })
+  ipcMain.on('update:install', () => {
+    try {
+      autoUpdater.quitAndInstall()
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e)
+      sendUpdateStatus({ status: 'error', message: msg })
+    }
   })
 
   ipcMain.handle('set-launch-at-login', (_e, openAtLogin: boolean) => {
@@ -211,6 +246,22 @@ function createWindow(): void {
   } else {
     mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
+
+  // electron-updater 이벤트 → renderer로 전달
+  autoUpdater.autoDownload = true
+  autoUpdater.on('checking-for-update', () => sendUpdateStatus({ status: 'checking' }))
+  autoUpdater.on('update-available', (info) =>
+    sendUpdateStatus({ status: 'available', message: info?.version ? `v${info.version}` : undefined })
+  )
+  autoUpdater.on('update-not-available', () => sendUpdateStatus({ status: 'not-available' }))
+  autoUpdater.on('download-progress', (p) => {
+    const pct = typeof p?.percent === 'number' ? Math.max(0, Math.min(100, p.percent)) : undefined
+    sendUpdateStatus({ status: 'downloading', progress: pct })
+  })
+  autoUpdater.on('update-downloaded', (info) =>
+    sendUpdateStatus({ status: 'downloaded', message: info?.version ? `v${info.version}` : undefined })
+  )
+  autoUpdater.on('error', (err) => sendUpdateStatus({ status: 'error', message: err?.message ?? String(err) }))
 }
 
 app.whenReady().then(() => {

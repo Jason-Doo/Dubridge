@@ -63,6 +63,12 @@ interface ElectronAPI {
   sendVoiceManualEnterContentAnalysis: () => void
   connectVosk: () => void
   disconnectVosk: () => void
+
+  // 업데이트 (electron-updater)
+  getAppVersion?: () => Promise<string>
+  checkForUpdates?: () => Promise<{ ok: boolean; error?: string }>
+  installUpdate?: () => void
+  onUpdateStatus?: (callback: (data: { status: string; message?: string; progress?: number }) => void) => () => void
 }
 
 declare global {
