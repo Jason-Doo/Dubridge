@@ -1,7 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 from PyInstaller.utils.hooks import collect_all
 
-datas = [('E:\\apps\\dubridge\\resources\\vosk-model-small-ko-0.22', 'vosk-model-small-ko-0.22')]
+datas = [('E:\\apps\\dubridge\\.local-only\\vosk-model-small-ko-0.22', 'vosk-model-small-ko-0.22')]
 binaries = []
 hiddenimports = ['vosk', 'websockets', 'websockets.legacy.server']
 tmp_ret = collect_all('vosk')

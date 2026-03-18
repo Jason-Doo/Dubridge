@@ -167,6 +167,7 @@ function PageContent({
 
 export default function App() {
   const [currentPage, setCurrentPage] = useState('프로젝트')
+  const currentPageRef = useRef(currentPage)
   const [viewMode, setViewMode] = useState<'split' | 'full'>('split')
   const [taskKeyword, setTaskKeyword] = useState('')
   const [taskStartDate, setTaskStartDate] = useState<Date | null>(null)
@@ -190,6 +191,9 @@ export default function App() {
 
   useEffect(() => {
     if (currentPage !== '설정') prevPageBeforeSettingsRef.current = currentPage
+  }, [currentPage])
+  useEffect(() => {
+    currentPageRef.current = currentPage
   }, [currentPage])
   const playNotificationSound = useNotificationSound()
 
@@ -593,6 +597,13 @@ export default function App() {
 
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
+      // 캔버스 페이지가 열린 상태에서 메시지 입력창이 포커싱되어있지 않으면,
+      // 붙여넣기 이미지를 채팅에 첨부하지 않고 캔버스의 paste 핸들러가 동작하도록 막지 않는다.
+      if (currentPageRef.current === '캔버스') {
+        const active = document.activeElement
+        const chatFocused = !!(bottomInputRef.current && active === bottomInputRef.current)
+        if (!chatFocused) return
+      }
       const items = e.clipboardData?.items
       if (!items) return
       for (const item of Array.from(items)) {

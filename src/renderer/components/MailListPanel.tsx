@@ -42,14 +42,14 @@ function emailToListItem(e: Email): MailListItem {
 function getLanguageEmoji(code: string | null | undefined): string {
   if (!code || typeof code !== 'string') return ''
   const c = code.trim().toLowerCase().slice(0, 2)
+  // 수신 언어가 KR/KO(한국어)인 경우 제목 앞 언어 표기를 제거
+  if (c === 'ko' || c === 'kr') return ''
   const map: Record<string, string> = {
     en: '🇺🇸',
     zh: '🇨🇳',
     cn: '🇨🇳',
     ja: '🇯🇵',
     jp: '🇯🇵',
-    ko: '🇰🇷',
-    kr: '🇰🇷',
     de: '🇩🇪',
     fr: '🇫🇷',
     es: '🇪🇸',
@@ -153,7 +153,7 @@ function MailDetail({
     : (item.bodyOriginal ?? item.body)
   const displayBodyText = bodyToDisplayText(displayBodyRaw)
   return (
-    <div className="flex flex-col h-full min-h-0 bg-surface-bg dark:bg-surface-bg rounded-xl border border-gray-200 dark:border-[#282929] overflow-hidden select-text">
+    <div className="flex flex-col h-full min-h-0 bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-[#282929] overflow-hidden select-text">
       <div ref={scrollRef} className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden p-4 space-y-4 select-text">
         {/* 상단: 왼쪽 원문보기 토글, 오른쪽 차단·삭제 */}
         <div className="flex items-center justify-between gap-2 shrink-0">
@@ -245,6 +245,11 @@ export default function MailListPanel({ viewMode = 'full' }: MailListPanelProps)
   const { settings, update } = useSettingsContext()
   const { emails, loading, error } = useEmails()
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  /** 분할모드에서 ENTER로 본문을 열기 전, 리스트에서만 이동/선택할 id */
+  const [activeId, setActiveId] = useState<string | null>(null)
+  /** 클릭/ENTER로 읽음으로 처리할 때 realtime 반영 전에도 스타일을 즉시 바꾸기 */
+  const optimisticReadIdsRef = useRef<Set<string>>(new Set())
+  const [optimisticReadVersion, setOptimisticReadVersion] = useState(0)
   const listItems = useMemo(() => {
     const sorted = [...emails].sort((a, b) => {
       const aRead = (a.status || '').toLowerCase() === 'read'
@@ -252,11 +257,16 @@ export default function MailListPanel({ viewMode = 'full' }: MailListPanelProps)
       if (aRead !== bRead) return aRead ? 1 : -1
       return 0
     })
-    return sorted.map(emailToListItem)
-  }, [emails])
+    return sorted.map((email) => {
+      const li = emailToListItem(email)
+      const isOptimisticRead = optimisticReadIdsRef.current.has(li.id)
+      return { ...li, isRead: li.isRead || isOptimisticRead }
+    })
+  }, [emails, optimisticReadVersion])
   const selectedEmail = emails.find((e) => e.uidl === selectedId) ?? null
   const selectedItem = selectedEmail ? emailToListItem(selectedEmail) : null
   const isSplit = viewMode === 'split'
+  const highlightId = isSplit ? selectedId ?? activeId : selectedId
 
   const mailListRatio = settings.mailListRatio ?? 0.28
   const isMailListOpen = settings.mailListOpen ?? true
@@ -322,17 +332,39 @@ export default function MailListPanel({ viewMode = 'full' }: MailListPanelProps)
     }
   }, [handleResizeMouseUp, handleResizeMouseMove])
 
-  const handleSelect = useCallback((uidl: string) => {
-    setSelectedId(uidl)
-    const email = emails.find((e) => e.uidl === uidl)
-    if (email?.status === 'received') {
-      void updateEmailStatus(uidl, 'read')
-    }
-  }, [emails])
+  const scrollToMail = useCallback(
+    (uidl: string) => {
+      const container = listScrollRef.current
+      if (!container) return
+      const escape = (window as unknown as { CSS?: { escape?: (s: string) => string } }).CSS?.escape
+      const selector = escape ? `[data-mail-id="${escape(uidl)}"]` : `[data-mail-id="${uidl}"]`
+      const el = container.querySelector(selector) as HTMLElement | null
+      el?.scrollIntoView({ block: 'nearest' })
+    },
+    [listScrollRef]
+  )
 
-  const handleCloseModal = useCallback(() => {
+  const openDetail = useCallback(
+    (uidl: string) => {
+      setActiveId(uidl)
+      setSelectedId(uidl)
+      const email = emails.find((e) => e.uidl === uidl)
+      if (email?.status === 'received') {
+        optimisticReadIdsRef.current.add(uidl)
+        setOptimisticReadVersion((v) => v + 1)
+        void updateEmailStatus(uidl, 'read')
+      }
+    },
+    [emails]
+  )
+
+  const closeDetail = useCallback(() => {
     setSelectedId(null)
   }, [])
+
+  const handleCloseModal = useCallback(() => {
+    closeDetail()
+  }, [closeDetail])
 
   const handleBlock = useCallback((uidl: string) => {
     void updateEmailAction(uidl, 'block')
@@ -343,6 +375,91 @@ export default function MailListPanel({ viewMode = 'full' }: MailListPanelProps)
     void updateEmailAction(uidl, 'delete')
     if (isSplit) setSelectedId(null)
   }, [isSplit])
+
+  // 분할모드: ESC로 상세 닫기, Enter로 열기. ArrowUp/Down은 선택 이동만 수행.
+  useEffect(() => {
+    const isInputFocused = () => {
+      const el = document.activeElement
+      if (!el) return false
+      const tag = el.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return true
+      return (el as HTMLElement).isContentEditable
+    }
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isInputFocused()) return
+      if (listItems.length === 0) return
+
+      const key = e.key
+      if (!['ArrowUp', 'ArrowDown', 'Enter', 'Escape'].includes(key)) return
+
+      const currentId = isSplit ? (selectedId ?? activeId) : selectedId
+      const currentIndex = currentId ? listItems.findIndex((it) => it.id === currentId) : -1
+      const baseIndex = currentIndex >= 0 ? currentIndex : 0
+
+      const moveIndex = (delta: number) => {
+        const next = Math.max(0, Math.min(listItems.length - 1, baseIndex + delta))
+        return listItems[next]?.id ?? null
+      }
+
+      if (key === 'ArrowDown') {
+        e.preventDefault()
+        const nextId = moveIndex(1)
+        if (!nextId) return
+        if (isSplit) {
+          // 상세가 닫혀있으면 리스트 선택만 이동
+          if (!selectedId) {
+            setActiveId(nextId)
+            scrollToMail(nextId)
+          } else {
+            // 상세가 열려있으면 상세도 함께 이동
+            openDetail(nextId)
+            scrollToMail(nextId)
+          }
+        } else {
+          openDetail(nextId)
+          scrollToMail(nextId)
+        }
+      } else if (key === 'ArrowUp') {
+        e.preventDefault()
+        const nextId = moveIndex(-1)
+        if (!nextId) return
+        if (isSplit) {
+          if (!selectedId) {
+            setActiveId(nextId)
+            scrollToMail(nextId)
+          } else {
+            openDetail(nextId)
+            scrollToMail(nextId)
+          }
+        } else {
+          openDetail(nextId)
+          scrollToMail(nextId)
+        }
+      } else if (key === 'Enter') {
+        if (isSplit && !selectedId && activeId) {
+          e.preventDefault()
+          openDetail(activeId)
+        }
+      } else if (key === 'Escape') {
+        if (isSplit && selectedId) {
+          e.preventDefault()
+          closeDetail()
+        }
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [activeId, closeDetail, isSplit, listItems, openDetail, scrollToMail, selectedId])
+
+  // 분할모드에서 처음엔 첫 메일을 active로 잡아두기(단, 본문은 ENTER로 열기)
+  useEffect(() => {
+    if (!isSplit) return
+    if (activeId) return
+    if (listItems.length === 0) return
+    setActiveId(listItems[0].id)
+  }, [activeId, isSplit, listItems])
 
   return (
     <div className="flex flex-col h-full overflow-hidden bg-surface-bg relative">
@@ -373,10 +490,11 @@ export default function MailListPanel({ viewMode = 'full' }: MailListPanelProps)
                 key={item.id}
                 role="button"
                 tabIndex={0}
-                onClick={() => handleSelect(item.id)}
-                onKeyDown={(e) => e.key === 'Enter' && handleSelect(item.id)}
+                data-mail-id={item.id}
+                onClick={() => openDetail(item.id)}
+                onKeyDown={(e) => e.key === 'Enter' && openDetail(item.id)}
                 className={`relative rounded-[12px] shadow-[0_2px_8px_rgba(0,0,0,0.06)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.08)] transition-all cursor-pointer min-w-0 border border-gray-100 dark:border-[#282929] ${getSafetyCardStyle(item.safety)} ${
-                  selectedId === item.id ? 'ring-2 ring-primary' : ''
+                  highlightId === item.id ? 'ring-2 ring-primary' : ''
                 }`}
               >
                 <div className={`px-4 py-3 flex flex-col gap-1 min-w-0 rounded-[10px] ${item.isRead ? 'opacity-40' : ''}`}>
@@ -398,7 +516,7 @@ export default function MailListPanel({ viewMode = 'full' }: MailListPanelProps)
           </div>
           {selectedItem && (
             <div
-              className="absolute inset-0 z-10 flex flex-col bg-surface-bg/95 dark:bg-surface-bg/95 backdrop-blur-sm"
+              className="absolute inset-0 z-10 flex flex-col bg-white/20 dark:bg-[#0E0E0E]/95 backdrop-blur-sm"
               role="dialog"
               aria-modal="true"
               aria-label="메일 내용"
@@ -447,10 +565,11 @@ export default function MailListPanel({ viewMode = 'full' }: MailListPanelProps)
                     key={item.id}
                     role="button"
                     tabIndex={0}
-                    onClick={() => handleSelect(item.id)}
-                    onKeyDown={(e) => e.key === 'Enter' && handleSelect(item.id)}
+                    data-mail-id={item.id}
+                    onClick={() => openDetail(item.id)}
+                    onKeyDown={(e) => e.key === 'Enter' && openDetail(item.id)}
                     className={`relative rounded-[12px] shadow-[0_2px_8px_rgba(0,0,0,0.06)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.08)] transition-all cursor-pointer min-w-0 border border-gray-100 dark:border-[#282929] ${getSafetyCardStyle(item.safety)} ${
-                      selectedId === item.id ? 'ring-2 ring-primary' : ''
+                      highlightId === item.id ? 'ring-2 ring-primary' : ''
                     }`}
                   >
                     <div className={`px-4 py-3 flex flex-col gap-1 min-w-0 rounded-[10px] ${item.isRead ? 'opacity-40' : ''}`}>

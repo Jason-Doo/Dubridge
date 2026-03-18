@@ -28,7 +28,7 @@ export interface Settings {
   endingWords: string
   /** VOSK WebSocket 서버 URL (ffi 없음, 예: ws://localhost:2700) */
   voskServerUrl: string
-  /** 입력강도 임계값 (dB, -60~0). 이 값 미만의 마이크 입력은 무시 */
+  /** 입력강도 임계값 (dB, -50~10). 이 값 미만의 마이크 입력은 무시 */
   noiseFloorDb: number
   /** 입력장치 볼륨 (0~100). raw 입력 신호 배율 */
   inputVolume: number
@@ -154,7 +154,8 @@ function mergeParsedIntoMerged(parsed: Partial<Settings>, merged: Settings): voi
       }
     } else if (v !== undefined) {
       if (k === 'noiseFloorDb' && typeof v === 'number' && v > 0) {
-        merged[k] = Math.round((-60 + ((v + 50) * 60) / 150) * 10) / 10 as Settings[typeof k]
+        // (구버전) noiseFloorDb가 양수(0~100 같은 스케일)로 저장된 경우를 dB(-50~10)로 환산
+        merged[k] = Math.round((-50 + (v * 60) / 100) * 10) / 10 as Settings[typeof k]
       } else {
         merged[k] = v as Settings[typeof k]
       }

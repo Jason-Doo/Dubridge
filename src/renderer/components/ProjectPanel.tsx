@@ -198,14 +198,20 @@ export default function ProjectPanel({
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && quickReplyOpenId !== null) {
+      if (e.key !== 'Escape') return
+      if (quickReplyOpenId !== null) {
         e.preventDefault()
         closeQuickReply()
+        return
+      }
+      if (selectedProjectId !== null) {
+        e.preventDefault()
+        onSelectedProjectChange(null)
       }
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [quickReplyOpenId])
+  }, [quickReplyOpenId, selectedProjectId, onSelectedProjectChange])
 
   return (
     <div className="flex flex-col h-full overflow-hidden bg-surface-bg">

@@ -36,6 +36,16 @@ let currentPhraseMode: VoskPhraseMode = 'wake-only'
 const ENDING_WORD_DEBOUNCE_MS = 5000  // 종료단어 연속 트리거 방지
 let lastEndingWordTime = 0
 
+type VoskWord = {
+  word: string
+  conf?: number
+  start?: number
+  end?: number
+}
+
+/** 호칭/종료 트리거 오탐 방지용 최소 confidence (0~1) */
+const MIN_WAKE_WORD_CONF = 0.65
+
 /** 정규화된 텍스트가 너무 짧으면 단일 음절/노이즈 오인 가능 → 무시 */
 const MIN_MATCH_LENGTH = 2
 
@@ -63,19 +73,43 @@ function matchesCurrentPhrase(text: string): boolean {
   return false
 }
 
-function handleVoskMessage(text: string, isFinal: boolean): void {
+function getMaxConf(words: VoskWord[] | undefined): number | null {
+  if (!words || words.length === 0) return null
+  let hasAny = false
+  let max = -Infinity
+  for (const w of words) {
+    if (typeof w?.conf === 'number' && !Number.isNaN(w.conf)) {
+      hasAny = true
+      max = Math.max(max, w.conf)
+    }
+  }
+  return hasAny ? max : null
+}
+
+function handleVoskMessage(text: string, isFinal: boolean, wordResult?: VoskWord[]): void {
   if (!config || !callbacks || !text) return
   const normalized = normalizeForMatch(text)
   if (normalized.length < MIN_MATCH_LENGTH) return
 
   /** 호출단어: final 결과만 + 정확 일치 (partial 포함 매칭 시 비슷한 소리 오탐 방지) */
   if (currentPhraseMode === 'wake-only' && config.wakeWords.length > 0 && isFinal && textExactMatchesAny(text, config.wakeWords)) {
+    const maxConf = getMaxConf(wordResult)
+    // conf 정보가 있는 경우만 오탐을 줄이기 위해 필터링
+    if (maxConf !== null && maxConf < MIN_WAKE_WORD_CONF) {
+      console.log('[voiceVosk] 호칭 후보 무시 (conf 낮음):', text.trim(), 'maxConf=', maxConf.toFixed(2))
+      return
+    }
     console.log('[voiceVosk] 호칭 인식 (final):', text.trim())
     callbacks.onWakeWord()
     return
   }
   /** 종료단어: final + 정확일치 + 디바운스 */
   if (currentPhraseMode === 'ending-only' && config.endingWords.length > 0 && isFinal && textExactMatchesAny(text, config.endingWords)) {
+    const maxConf = getMaxConf(wordResult)
+    if (maxConf !== null && maxConf < MIN_WAKE_WORD_CONF) {
+      console.log('[voiceVosk] 종료 후보 무시 (conf 낮음):', text.trim(), 'maxConf=', maxConf.toFixed(2))
+      return
+    }
     const now = Date.now()
     if (now - lastEndingWordTime < ENDING_WORD_DEBOUNCE_MS) return
     lastEndingWordTime = now
@@ -169,7 +203,7 @@ export async function initVosk(
         }
         msgCount++
         try {
-            const obj = JSON.parse(str) as { partial?: string; text?: string; result?: { word: string }[]; debug?: string; chunks?: number }
+            const obj = JSON.parse(str) as { partial?: string; text?: string; result?: VoskWord[]; debug?: string; chunks?: number }
             if (obj.debug === 'audio_ok') {
               sendVoskDebugToRenderer(obj.chunks === 0 ? '(VOSK 연결됨)' : `(오디오 수신 중 ${obj.chunks}청크)`)
               return
@@ -181,7 +215,7 @@ export async function initVosk(
                 console.log('[voiceVosk]', isFinal ? '인식됨' : '실시간', ':', text)
                 sendVoskDebugToRenderer(isFinal ? `[인식] ${text}` : `[실시간] ${text}`)
               }
-              handleVoskMessage(text, isFinal)
+              handleVoskMessage(text, isFinal, obj.result)
             }
           } catch (e) {
             if (msgCount <= 3) console.log('[voiceVosk] parse 오류:', e)
