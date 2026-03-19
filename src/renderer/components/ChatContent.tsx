@@ -128,9 +128,16 @@ export default function ChatContent({ messages = CHAT_MESSAGES, isAiTyping = fal
     // 사용자가 맨 아래를 보고 있지 않았다면 자동 스크롤하지 않음
     if (!atBottomRef.current) return
     const target = lastMessageRef.current
-    if (!target || !scrollRef.current) return
+    const container = scrollRef.current
+    if (!target || !container) return
     requestAnimationFrame(() => {
-      target.scrollIntoView({ block: 'start', behavior: 'smooth' })
+      const bubbleHeight = target.offsetHeight
+      const containerHeight = container.clientHeight
+      if (bubbleHeight > containerHeight) {
+        target.scrollIntoView({ block: 'start', behavior: 'smooth' })
+      } else {
+        target.scrollIntoView({ block: 'end', behavior: 'smooth' })
+      }
     })
   }, [messages.length, messages])
 

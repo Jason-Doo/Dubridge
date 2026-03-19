@@ -73,6 +73,21 @@ export default function ProjectPanel({
     return () => window.removeEventListener('keydown', handleKeyDown, true)
   }, [projects, selectedProjectId, onSelectedProjectChange])
 
+  /** 선택된 프로젝트에 따라 스크롤 이동 (키보드 방향키 시 뷰포트 안에 보이도록) */
+  useEffect(() => {
+    if (!selectedProjectId) return
+    const container = leftScrollRef.current
+    if (!container) return
+    const escape = (window as unknown as { CSS?: { escape?: (s: string) => string } }).CSS?.escape
+    const selector = escape ? `[data-project-id="${escape(selectedProjectId)}"]` : `[data-project-id="${selectedProjectId}"]`
+    const el = container.querySelector(selector) as HTMLElement | null
+    if (el) {
+      requestAnimationFrame(() => {
+        el.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      })
+    }
+  }, [selectedProjectId])
+
   const getProjectHeaderStyle = (p: Project) => {
     const s = p.status ?? ''
     if (s === 'active') return 'project-header-active'
@@ -256,6 +271,7 @@ export default function ProjectPanel({
               return (
                 <div
                   key={p.id}
+                  data-project-id={p.id}
                   role="button"
                   tabIndex={0}
                   onClick={(e) => {

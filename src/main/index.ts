@@ -75,13 +75,26 @@ function createWindow(): void {
     const isDev =
       process.env.NODE_ENV === 'development' ||
       process.env.NODE_ENV_ELECTRON_VITE === 'development'
-    if (isDev) return { ok: false, error: '개발 모드에서는 업데이트 확인을 지원하지 않습니다.' }
+    if (isDev) {
+      sendUpdateStatus({ status: 'dev-mode', message: '개발 모드에서는 업데이트 확인을 지원하지 않습니다.' })
+      return { ok: false, error: '개발 모드에서는 업데이트 확인을 지원하지 않습니다.' }
+    }
     try {
       sendUpdateStatus({ status: 'checking' })
       await autoUpdater.checkForUpdates()
       return { ok: true }
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e)
+      const lower = msg.toLowerCase()
+      if (
+        lower.includes('no update available') ||
+        lower.includes('no valid update') ||
+        lower.includes('already up to date') ||
+        lower.includes('up to date')
+      ) {
+        sendUpdateStatus({ status: 'not-available' })
+        return { ok: true }
+      }
       sendUpdateStatus({ status: 'error', message: msg })
       return { ok: false, error: msg }
     }
@@ -261,7 +274,21 @@ function createWindow(): void {
   autoUpdater.on('update-downloaded', (info) =>
     sendUpdateStatus({ status: 'downloaded', message: info?.version ? `v${info.version}` : undefined })
   )
-  autoUpdater.on('error', (err) => sendUpdateStatus({ status: 'error', message: err?.message ?? String(err) }))
+  autoUpdater.on('error', (err) => {
+    const msg = err?.message ?? String(err)
+    const lower = msg.toLowerCase()
+    // "최신 버전" 의미의 오류는 not-available로 처리
+    if (
+      lower.includes('no update available') ||
+      lower.includes('no valid update') ||
+      lower.includes('already up to date') ||
+      lower.includes('up to date')
+    ) {
+      sendUpdateStatus({ status: 'not-available' })
+    } else {
+      sendUpdateStatus({ status: 'error', message: msg })
+    }
+  })
 }
 
 app.whenReady().then(() => {

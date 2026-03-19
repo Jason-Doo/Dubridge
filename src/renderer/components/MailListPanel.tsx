@@ -339,7 +339,11 @@ export default function MailListPanel({ viewMode = 'full' }: MailListPanelProps)
       const escape = (window as unknown as { CSS?: { escape?: (s: string) => string } }).CSS?.escape
       const selector = escape ? `[data-mail-id="${escape(uidl)}"]` : `[data-mail-id="${uidl}"]`
       const el = container.querySelector(selector) as HTMLElement | null
-      el?.scrollIntoView({ block: 'nearest' })
+      if (el) {
+        requestAnimationFrame(() => {
+          el.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+        })
+      }
     },
     [listScrollRef]
   )

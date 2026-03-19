@@ -104,6 +104,7 @@ export default function SettingsPanel({ viewMode: _viewMode = 'split' }: Setting
   const { settings, update } = useSettingsContext()
   const [appVersion, setAppVersion] = useState<string>('3.0.1')
   const [updateStatus, setUpdateStatus] = useState<string | null>(null)
+  const [updateErrorMessage, setUpdateErrorMessage] = useState<string | null>(null)
   const [updateProgress, setUpdateProgress] = useState<number | null>(null)
   const [systemInput, setSystemInput] = useState(String(settings.systemFontSize))
   const [chatInput, setChatInput] = useState(String(settings.chatFontSize))
@@ -126,6 +127,9 @@ export default function SettingsPanel({ viewMode: _viewMode = 'split' }: Setting
     const off = window.electronAPI?.onUpdateStatus?.((d) => {
       setUpdateStatus(d.status)
       setUpdateProgress(typeof d.progress === 'number' ? d.progress : null)
+      setUpdateErrorMessage(
+        (d.status === 'error' || d.status === 'dev-mode') && d.message ? d.message : null
+      )
     })
     return () => off?.()
   }, [])
@@ -992,8 +996,18 @@ export default function SettingsPanel({ viewMode: _viewMode = 'split' }: Setting
                   {updateStatus === 'available' && '업데이트 다운로드 중...'}
                   {updateStatus === 'downloading' && `다운로드 중...${updateProgress != null ? ` (${Math.round(updateProgress)}%)` : ''}`}
                   {updateStatus === 'downloaded' && '다운로드 완료. 재시작하여 적용하세요.'}
-                  {updateStatus === 'not-available' && '최신 버전입니다.'}
-                  {updateStatus === 'error' && '업데이트 오류'}
+                  {updateStatus === 'not-available' && '현재 버전이 최신버전입니다.'}
+                  {updateStatus === 'dev-mode' && (updateErrorMessage || '개발 모드에서는 업데이트 확인을 지원하지 않습니다.')}
+                  {updateStatus === 'error' && (
+                    <>
+                      업데이트 오류
+                      {updateErrorMessage && (
+                        <span className="block mt-1 text-red-600 dark:text-red-400 break-all">
+                          {updateErrorMessage}
+                        </span>
+                      )}
+                    </>
+                  )}
                 </span>
               )}
             </div>

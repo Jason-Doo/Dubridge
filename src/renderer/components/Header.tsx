@@ -66,10 +66,10 @@ export default function Header({
   unreadSchedule = false
 }: HeaderProps) {
   return (
-    <header className="bg-white dark:bg-surface-bg border-b border-gray-200 dark:border-[#282929] flex flex-col shrink-0">
-      {/* 상단바: 심볼+앱명 좌측, 창 컨트롤 우측 */}
+    <header className="bg-transparent flex flex-col shrink-0">
+      {/* 상단바: 심볼+앱명 좌측, 창 컨트롤 우측 - 에어로글래스 */}
       <div
-        className="h-8 min-h-8 flex items-center justify-between px-3"
+        className="h-8 min-h-8 flex items-center justify-between px-3 backdrop-blur-xl backdrop-saturate-150 bg-[#F5F5F5] dark:bg-[#0E0E0E]/70 border-b border-gray-200/50 dark:border-[#282929]/80"
         style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
       >
         <div className="flex items-center gap-2">
@@ -111,7 +111,7 @@ export default function Header({
 
       {/* 메뉴바: 네비게이션 탭 */}
       <nav
-        className="h-[55px] flex items-center justify-center px-3 border-t border-gray-100 dark:border-[#282929] shadow-[0_2px_8px_rgba(0,0,0,0.06)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.2)]"
+        className="h-[55px] flex items-center justify-center px-3 bg-white dark:bg-surface-bg border-t border-gray-100 dark:border-[#282929] border-b border-gray-200 dark:border-[#282929] shadow-[0_4px_6px_-2px_rgba(0,0,0,0.06)] dark:shadow-[0_4px_6px_-2px_rgba(0,0,0,0.2)]"
         style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
       >
         {PAGES.map((page) => (
